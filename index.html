@@ -1,0 +1,1273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interactive Periodic Table</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: linear-gradient(135deg, #0f0f1e 0%, #1a1a2e 100%);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            padding: 40px 20px;
+            color: #fff;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 10px;
+            font-size: 2.5em;
+            background: linear-gradient(120deg, #00d4ff, #0099ff, #ff006e);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .legend {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin: 30px 0;
+            padding: 20px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 0.9em;
+        }
+
+        .legend-color {
+            width: 30px;
+            height: 30px;
+            border-radius: 4px;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+
+        .table-wrapper {
+            overflow-x: auto;
+            padding: 20px;
+            background: rgba(255, 255, 255, 0.02);
+            border-radius: 15px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        table {
+            border-collapse: collapse;
+            width: 100%;
+            min-width: 1200px;
+        }
+
+        td {
+            width: 55px;
+            height: 65px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            position: relative;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 0.75em;
+            padding: 4px;
+            text-align: center;
+            border-radius: 6px;
+        }
+
+        td:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 24px rgba(0, 212, 255, 0.4);
+            border-color: rgba(0, 212, 255, 0.8);
+        }
+
+        .element {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+        }
+
+        .atomic-number {
+            position: absolute;
+            top: 2px;
+            left: 3px;
+            font-size: 0.65em;
+            opacity: 0.8;
+        }
+
+        .mass-number {
+            position: absolute;
+            bottom: 2px;
+            right: 3px;
+            font-size: 0.65em;
+            opacity: 0.7;
+        }
+
+        .element-symbol {
+            font-size: 1.2em;
+            font-weight: bold;
+            margin: 2px 0;
+        }
+
+        .element-name {
+            font-size: 0.65em;
+            opacity: 0.9;
+            margin-top: 1px;
+        }
+
+        /* Element Categories */
+        .alkali-metal { background: linear-gradient(135deg, #ff6b6b, #ff5252); }
+        .alkaline-earth { background: linear-gradient(135deg, #ffa94d, #ff922b); }
+        .transition-metal { background: linear-gradient(135deg, #a8e6cf, #56ab91); }
+        .lanthanide { background: linear-gradient(135deg, #c7ceea, #b19cd9); }
+        .actinide { background: linear-gradient(135deg, #f0a3a3, #d26a5c); }
+        .post-transition { background: linear-gradient(135deg, #74b9ff, #0984e3); }
+        .metalloid { background: linear-gradient(135deg, #fdcb6e, #f39c12); }
+        .nonmetal { background: linear-gradient(135deg, #55efc4, #00b894); }
+        .halogen { background: linear-gradient(135deg, #74b9ff, #6c5ce7); }
+        .noble-gas { background: linear-gradient(135deg, #fd79a8, #e84393); }
+        .hydrogen { background: linear-gradient(135deg, #fab1a0, #e17055); }
+
+        .empty { background: transparent; border: none; cursor: default; }
+        .empty:hover { transform: none; box-shadow: none; }
+
+        @media (max-width: 1024px) {
+            td {
+                width: 45px;
+                height: 55px;
+                font-size: 0.65em;
+            }
+            .element-symbol {
+                font-size: 1em;
+            }
+        }
+
+        @media (max-width: 768px) {
+            td {
+                width: 35px;
+                height: 45px;
+                font-size: 0.55em;
+            }
+            .element-symbol {
+                font-size: 0.85em;
+            }
+            h1 {
+                font-size: 1.8em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>⚛ Periodic Table of Elements</h1>
+        
+        <div class="legend">
+            <div class="legend-item">
+                <div class="legend-color" style="background: linear-gradient(135deg, #ff6b6b, #ff5252);"></div>
+                <span>Alkali Metals</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color" style="background: linear-gradient(135deg, #ffa94d, #ff922b);"></div>
+                <span>Alkaline Earth</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color" style="background: linear-gradient(135deg, #a8e6cf, #56ab91);"></div>
+                <span>Transition Metal</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color" style="background: linear-gradient(135deg, #74b9ff, #0984e3);"></div>
+                <span>Post-transition Metal</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color" style="background: linear-gradient(135deg, #fdcb6e, #f39c12);"></div>
+                <span>Metalloid</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color" style="background: linear-gradient(135deg, #55efc4, #00b894);"></div>
+                <span>Nonmetal</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color" style="background: linear-gradient(135deg, #74b9ff, #6c5ce7);"></div>
+                <span>Halogen</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color" style="background: linear-gradient(135deg, #fd79a8, #e84393);"></div>
+                <span>Noble Gas</span>
+            </div>
+        </div>
+
+        <div class="table-wrapper">
+            <table>
+                <!-- Period 1 -->
+                <tr>
+                    <td class="hydrogen">
+                        <div class="element">
+                            <span class="atomic-number">1</span>
+                            <span class="element-symbol">H</span>
+                            <span class="element-name">Hydrogen</span>
+                            <span class="mass-number">1.008</span>
+                        </div>
+                    </td>
+                    <td class="empty"></td>
+                    <td class="empty"></td>
+                    <td class="empty"></td>
+                    <td class="empty"></td>
+                    <td class="empty"></td>
+                    <td class="empty"></td>
+                    <td class="empty"></td>
+                    <td class="empty"></td>
+                    <td class="empty"></td>
+                    <td class="empty"></td>
+                    <td class="empty"></td>
+                    <td class="empty"></td>
+                    <td class="empty"></td>
+                    <td class="empty"></td>
+                    <td class="empty"></td>
+                    <td class="empty"></td>
+                    <td class="noble-gas">
+                        <div class="element">
+                            <span class="atomic-number">2</span>
+                            <span class="element-symbol">He</span>
+                            <span class="element-name">Helium</span>
+                            <span class="mass-number">4.003</span>
+                        </div>
+                    </td>
+                </tr>
+
+                <!-- Period 2 -->
+                <tr>
+                    <td class="alkali-metal">
+                        <div class="element">
+                            <span class="atomic-number">3</span>
+                            <span class="element-symbol">Li</span>
+                            <span class="element-name">Lithium</span>
+                            <span class="mass-number">6.941</span>
+                        </div>
+                    </td>
+                    <td class="alkaline-earth">
+                        <div class="element">
+                            <span class="atomic-number">4</span>
+                            <span class="element-symbol">Be</span>
+                            <span class="element-name">Beryllium</span>
+                            <span class="mass-number">9.012</span>
+                        </div>
+                    </td>
+                    <td class="empty"></td>
+                    <td class="empty"></td>
+                    <td class="empty"></td>
+                    <td class="empty"></td>
+                    <td class="empty"></td>
+                    <td class="empty"></td>
+                    <td class="empty"></td>
+                    <td class="empty"></td>
+                    <td class="empty"></td>
+                    <td class="empty"></td>
+                    <td class="nonmetal">
+                        <div class="element">
+                            <span class="atomic-number">5</span>
+                            <span class="element-symbol">B</span>
+                            <span class="element-name">Boron</span>
+                            <span class="mass-number">10.81</span>
+                        </div>
+                    </td>
+                    <td class="nonmetal">
+                        <div class="element">
+                            <span class="atomic-number">6</span>
+                            <span class="element-symbol">C</span>
+                            <span class="element-name">Carbon</span>
+                            <span class="mass-number">12.01</span>
+                        </div>
+                    </td>
+                    <td class="nonmetal">
+                        <div class="element">
+                            <span class="atomic-number">7</span>
+                            <span class="element-symbol">N</span>
+                            <span class="element-name">Nitrogen</span>
+                            <span class="mass-number">14.01</span>
+                        </div>
+                    </td>
+                    <td class="nonmetal">
+                        <div class="element">
+                            <span class="atomic-number">8</span>
+                            <span class="element-symbol">O</span>
+                            <span class="element-name">Oxygen</span>
+                            <span class="mass-number">16.00</span>
+                        </div>
+                    </td>
+                    <td class="halogen">
+                        <div class="element">
+                            <span class="atomic-number">9</span>
+                            <span class="element-symbol">F</span>
+                            <span class="element-name">Fluorine</span>
+                            <span class="mass-number">19.00</span>
+                        </div>
+                    </td>
+                    <td class="noble-gas">
+                        <div class="element">
+                            <span class="atomic-number">10</span>
+                            <span class="element-symbol">Ne</span>
+                            <span class="element-name">Neon</span>
+                            <span class="mass-number">20.18</span>
+                        </div>
+                    </td>
+                </tr>
+
+                <!-- Period 3 -->
+                <tr>
+                    <td class="alkali-metal">
+                        <div class="element">
+                            <span class="atomic-number">11</span>
+                            <span class="element-symbol">Na</span>
+                            <span class="element-name">Sodium</span>
+                            <span class="mass-number">22.99</span>
+                        </div>
+                    </td>
+                    <td class="alkaline-earth">
+                        <div class="element">
+                            <span class="atomic-number">12</span>
+                            <span class="element-symbol">Mg</span>
+                            <span class="element-name">Magnesium</span>
+                            <span class="mass-number">24.31</span>
+                        </div>
+                    </td>
+                    <td class="empty"></td>
+                    <td class="empty"></td>
+                    <td class="empty"></td>
+                    <td class="empty"></td>
+                    <td class="empty"></td>
+                    <td class="empty"></td>
+                    <td class="empty"></td>
+                    <td class="empty"></td>
+                    <td class="empty"></td>
+                    <td class="empty"></td>
+                    <td class="post-transition">
+                        <div class="element">
+                            <span class="atomic-number">13</span>
+                            <span class="element-symbol">Al</span>
+                            <span class="element-name">Aluminum</span>
+                            <span class="mass-number">26.98</span>
+                        </div>
+                    </td>
+                    <td class="nonmetal">
+                        <div class="element">
+                            <span class="atomic-number">14</span>
+                            <span class="element-symbol">Si</span>
+                            <span class="element-name">Silicon</span>
+                            <span class="mass-number">28.09</span>
+                        </div>
+                    </td>
+                    <td class="nonmetal">
+                        <div class="element">
+                            <span class="atomic-number">15</span>
+                            <span class="element-symbol">P</span>
+                            <span class="element-name">Phosphorus</span>
+                            <span class="mass-number">30.97</span>
+                        </div>
+                    </td>
+                    <td class="nonmetal">
+                        <div class="element">
+                            <span class="atomic-number">16</span>
+                            <span class="element-symbol">S</span>
+                            <span class="element-name">Sulfur</span>
+                            <span class="mass-number">32.07</span>
+                        </div>
+                    </td>
+                    <td class="halogen">
+                        <div class="element">
+                            <span class="atomic-number">17</span>
+                            <span class="element-symbol">Cl</span>
+                            <span class="element-name">Chlorine</span>
+                            <span class="mass-number">35.45</span>
+                        </div>
+                    </td>
+                    <td class="noble-gas">
+                        <div class="element">
+                            <span class="atomic-number">18</span>
+                            <span class="element-symbol">Ar</span>
+                            <span class="element-name">Argon</span>
+                            <span class="mass-number">39.95</span>
+                        </div>
+                    </td>
+                </tr>
+
+                <!-- Period 4 -->
+                <tr>
+                    <td class="alkali-metal">
+                        <div class="element">
+                            <span class="atomic-number">19</span>
+                            <span class="element-symbol">K</span>
+                            <span class="element-name">Potassium</span>
+                            <span class="mass-number">39.10</span>
+                        </div>
+                    </td>
+                    <td class="alkaline-earth">
+                        <div class="element">
+                            <span class="atomic-number">20</span>
+                            <span class="element-symbol">Ca</span>
+                            <span class="element-name">Calcium</span>
+                            <span class="mass-number">40.08</span>
+                        </div>
+                    </td>
+                    <td class="transition-metal">
+                        <div class="element">
+                            <span class="atomic-number">21</span>
+                            <span class="element-symbol">Sc</span>
+                            <span class="element-name">Scandium</span>
+                            <span class="mass-number">44.96</span>
+                        </div>
+                    </td>
+                    <td class="transition-metal">
+                        <div class="element">
+                            <span class="atomic-number">22</span>
+                            <span class="element-symbol">Ti</span>
+                            <span class="element-name">Titanium</span>
+                            <span class="mass-number">47.87</span>
+                        </div>
+                    </td>
+                    <td class="transition-metal">
+                        <div class="element">
+                            <span class="atomic-number">23</span>
+                            <span class="element-symbol">V</span>
+                            <span class="element-name">Vanadium</span>
+                            <span class="mass-number">50.94</span>
+                        </div>
+                    </td>
+                    <td class="transition-metal">
+                        <div class="element">
+                            <span class="atomic-number">24</span>
+                            <span class="element-symbol">Cr</span>
+                            <span class="element-name">Chromium</span>
+                            <span class="mass-number">52.00</span>
+                        </div>
+                    </td>
+                    <td class="transition-metal">
+                        <div class="element">
+                            <span class="atomic-number">25</span>
+                            <span class="element-symbol">Mn</span>
+                            <span class="element-name">Manganese</span>
+                            <span class="mass-number">54.94</span>
+                        </div>
+                    </td>
+                    <td class="transition-metal">
+                        <div class="element">
+                            <span class="atomic-number">26</span>
+                            <span class="element-symbol">Fe</span>
+                            <span class="element-name">Iron</span>
+                            <span class="mass-number">55.85</span>
+                        </div>
+                    </td>
+                    <td class="transition-metal">
+                        <div class="element">
+                            <span class="atomic-number">27</span>
+                            <span class="element-symbol">Co</span>
+                            <span class="element-name">Cobalt</span>
+                            <span class="mass-number">58.93</span>
+                        </div>
+                    </td>
+                    <td class="transition-metal">
+                        <div class="element">
+                            <span class="atomic-number">28</span>
+                            <span class="element-symbol">Ni</span>
+                            <span class="element-name">Nickel</span>
+                            <span class="mass-number">58.69</span>
+                        </div>
+                    </td>
+                    <td class="transition-metal">
+                        <div class="element">
+                            <span class="atomic-number">29</span>
+                            <span class="element-symbol">Cu</span>
+                            <span class="element-name">Copper</span>
+                            <span class="mass-number">63.55</span>
+                        </div>
+                    </td>
+                    <td class="transition-metal">
+                        <div class="element">
+                            <span class="atomic-number">30</span>
+                            <span class="element-symbol">Zn</span>
+                            <span class="element-name">Zinc</span>
+                            <span class="mass-number">65.39</span>
+                        </div>
+                    </td>
+                    <td class="post-transition">
+                        <div class="element">
+                            <span class="atomic-number">31</span>
+                            <span class="element-symbol">Ga</span>
+                            <span class="element-name">Gallium</span>
+                            <span class="mass-number">69.72</span>
+                        </div>
+                    </td>
+                    <td class="metalloid">
+                        <div class="element">
+                            <span class="atomic-number">32</span>
+                            <span class="element-symbol">Ge</span>
+                            <span class="element-name">Germanium</span>
+                            <span class="mass-number">72.64</span>
+                        </div>
+                    </td>
+                    <td class="nonmetal">
+                        <div class="element">
+                            <span class="atomic-number">33</span>
+                            <span class="element-symbol">As</span>
+                            <span class="element-name">Arsenic</span>
+                            <span class="mass-number">74.92</span>
+                        </div>
+                    </td>
+                    <td class="nonmetal">
+                        <div class="element">
+                            <span class="atomic-number">34</span>
+                            <span class="element-symbol">Se</span>
+                            <span class="element-name">Selenium</span>
+                            <span class="mass-number">78.96</span>
+                        </div>
+                    </td>
+                    <td class="halogen">
+                        <div class="element">
+                            <span class="atomic-number">35</span>
+                            <span class="element-symbol">Br</span>
+                            <span class="element-name">Bromine</span>
+                            <span class="mass-number">79.90</span>
+                        </div>
+                    </td>
+                    <td class="noble-gas">
+                        <div class="element">
+                            <span class="atomic-number">36</span>
+                            <span class="element-symbol">Kr</span>
+                            <span class="element-name">Krypton</span>
+                            <span class="mass-number">83.80</span>
+                        </div>
+                    </td>
+                </tr>
+
+                <!-- Period 5 -->
+                <tr>
+                    <td class="alkali-metal">
+                        <div class="element">
+                            <span class="atomic-number">37</span>
+                            <span class="element-symbol">Rb</span>
+                            <span class="element-name">Rubidium</span>
+                            <span class="mass-number">85.47</span>
+                        </div>
+                    </td>
+                    <td class="alkaline-earth">
+                        <div class="element">
+                            <span class="atomic-number">38</span>
+                            <span class="element-symbol">Sr</span>
+                            <span class="element-name">Strontium</span>
+                            <span class="mass-number">87.62</span>
+                        </div>
+                    </td>
+                    <td class="transition-metal">
+                        <div class="element">
+                            <span class="atomic-number">39</span>
+                            <span class="element-symbol">Y</span>
+                            <span class="element-name">Yttrium</span>
+                            <span class="mass-number">88.91</span>
+                        </div>
+                    </td>
+                    <td class="transition-metal">
+                        <div class="element">
+                            <span class="atomic-number">40</span>
+                            <span class="element-symbol">Zr</span>
+                            <span class="element-name">Zirconium</span>
+                            <span class="mass-number">91.22</span>
+                        </div>
+                    </td>
+                    <td class="transition-metal">
+                        <div class="element">
+                            <span class="atomic-number">41</span>
+                            <span class="element-symbol">Nb</span>
+                            <span class="element-name">Niobium</span>
+                            <span class="mass-number">92.91</span>
+                        </div>
+                    </td>
+                    <td class="transition-metal">
+                        <div class="element">
+                            <span class="atomic-number">42</span>
+                            <span class="element-symbol">Mo</span>
+                            <span class="element-name">Molybdenum</span>
+                            <span class="mass-number">95.94</span>
+                        </div>
+                    </td>
+                    <td class="transition-metal">
+                        <div class="element">
+                            <span class="atomic-number">43</span>
+                            <span class="element-symbol">Tc</span>
+                            <span class="element-name">Technetium</span>
+                            <span class="mass-number">98</span>
+                        </div>
+                    </td>
+                    <td class="transition-metal">
+                        <div class="element">
+                            <span class="atomic-number">44</span>
+                            <span class="element-symbol">Ru</span>
+                            <span class="element-name">Ruthenium</span>
+                            <span class="mass-number">101.07</span>
+                        </div>
+                    </td>
+                    <td class="transition-metal">
+                        <div class="element">
+                            <span class="atomic-number">45</span>
+                            <span class="element-symbol">Rh</span>
+                            <span class="element-name">Rhodium</span>
+                            <span class="mass-number">102.91</span>
+                        </div>
+                    </td>
+                    <td class="transition-metal">
+                        <div class="element">
+                            <span class="atomic-number">46</span>
+                            <span class="element-symbol">Pd</span>
+                            <span class="element-name">Palladium</span>
+                            <span class="mass-number">106.42</span>
+                        </div>
+                    </td>
+                    <td class="transition-metal">
+                        <div class="element">
+                            <span class="atomic-number">47</span>
+                            <span class="element-symbol">Ag</span>
+                            <span class="element-name">Silver</span>
+                            <span class="mass-number">107.87</span>
+                        </div>
+                    </td>
+                    <td class="transition-metal">
+                        <div class="element">
+                            <span class="atomic-number">48</span>
+                            <span class="element-symbol">Cd</span>
+                            <span class="element-name">Cadmium</span>
+                            <span class="mass-number">112.41</span>
+                        </div>
+                    </td>
+                    <td class="post-transition">
+                        <div class="element">
+                            <span class="atomic-number">49</span>
+                            <span class="element-symbol">In</span>
+                            <span class="element-name">Indium</span>
+                            <span class="mass-number">114.82</span>
+                        </div>
+                    </td>
+                    <td class="post-transition">
+                        <div class="element">
+                            <span class="atomic-number">50</span>
+                            <span class="element-symbol">Sn</span>
+                            <span class="element-name">Tin</span>
+                            <span class="mass-number">118.71</span>
+                        </div>
+                    </td>
+                    <td class="metalloid">
+                        <div class="element">
+                            <span class="atomic-number">51</span>
+                            <span class="element-symbol">Sb</span>
+                            <span class="element-name">Antimony</span>
+                            <span class="mass-number">121.76</span>
+                        </div>
+                    </td>
+                    <td class="nonmetal">
+                        <div class="element">
+                            <span class="atomic-number">52</span>
+                            <span class="element-symbol">Te</span>
+                            <span class="element-name">Tellurium</span>
+                            <span class="mass-number">127.60</span>
+                        </div>
+                    </td>
+                    <td class="halogen">
+                        <div class="element">
+                            <span class="atomic-number">53</span>
+                            <span class="element-symbol">I</span>
+                            <span class="element-name">Iodine</span>
+                            <span class="mass-number">126.90</span>
+                        </div>
+                    </td>
+                    <td class="noble-gas">
+                        <div class="element">
+                            <span class="atomic-number">54</span>
+                            <span class="element-symbol">Xe</span>
+                            <span class="element-name">Xenon</span>
+                            <span class="mass-number">131.29</span>
+                        </div>
+                    </td>
+                </tr>
+
+                <!-- Period 6 -->
+                <tr>
+                    <td class="alkali-metal">
+                        <div class="element">
+                            <span class="atomic-number">55</span>
+                            <span class="element-symbol">Cs</span>
+                            <span class="element-name">Cesium</span>
+                            <span class="mass-number">132.91</span>
+                        </div>
+                    </td>
+                    <td class="alkaline-earth">
+                        <div class="element">
+                            <span class="atomic-number">56</span>
+                            <span class="element-symbol">Ba</span>
+                            <span class="element-name">Barium</span>
+                            <span class="mass-number">137.33</span>
+                        </div>
+                    </td>
+                    <td class="lanthanide">
+                        <div class="element">
+                            <span class="atomic-number">*</span>
+                            <span class="element-symbol" style="font-size: 0.9em;">La-Lu</span>
+                            <span class="element-name" style="font-size: 0.6em;">Lanthanides</span>
+                            <span class="mass-number"></span>
+                        </div>
+                    </td>
+                    <td class="transition-metal">
+                        <div class="element">
+                            <span class="atomic-number">72</span>
+                            <span class="element-symbol">Hf</span>
+                            <span class="element-name">Hafnium</span>
+                            <span class="mass-number">178.49</span>
+                        </div>
+                    </td>
+                    <td class="transition-metal">
+                        <div class="element">
+                            <span class="atomic-number">73</span>
+                            <span class="element-symbol">Ta</span>
+                            <span class="element-name">Tantalum</span>
+                            <span class="mass-number">180.95</span>
+                        </div>
+                    </td>
+                    <td class="transition-metal">
+                        <div class="element">
+                            <span class="atomic-number">74</span>
+                            <span class="element-symbol">W</span>
+                            <span class="element-name">Tungsten</span>
+                            <span class="mass-number">183.84</span>
+                        </div>
+                    </td>
+                    <td class="transition-metal">
+                        <div class="element">
+                            <span class="atomic-number">75</span>
+                            <span class="element-symbol">Re</span>
+                            <span class="element-name">Rhenium</span>
+                            <span class="mass-number">186.21</span>
+                        </div>
+                    </td>
+                    <td class="transition-metal">
+                        <div class="element">
+                            <span class="atomic-number">76</span>
+                            <span class="element-symbol">Os</span>
+                            <span class="element-name">Osmium</span>
+                            <span class="mass-number">190.23</span>
+                        </div>
+                    </td>
+                    <td class="transition-metal">
+                        <div class="element">
+                            <span class="atomic-number">77</span>
+                            <span class="element-symbol">Ir</span>
+                            <span class="element-name">Iridium</span>
+                            <span class="mass-number">192.22</span>
+                        </div>
+                    </td>
+                    <td class="transition-metal">
+                        <div class="element">
+                            <span class="atomic-number">78</span>
+                            <span class="element-symbol">Pt</span>
+                            <span class="element-name">Platinum</span>
+                            <span class="mass-number">195.08</span>
+                        </div>
+                    </td>
+                    <td class="transition-metal">
+                        <div class="element">
+                            <span class="atomic-number">79</span>
+                            <span class="element-symbol">Au</span>
+                            <span class="element-name">Gold</span>
+                            <span class="mass-number">196.97</span>
+                        </div>
+                    </td>
+                    <td class="transition-metal">
+                        <div class="element">
+                            <span class="atomic-number">80</span>
+                            <span class="element-symbol">Hg</span>
+                            <span class="element-name">Mercury</span>
+                            <span class="mass-number">200.59</span>
+                        </div>
+                    </td>
+                    <td class="post-transition">
+                        <div class="element">
+                            <span class="atomic-number">81</span>
+                            <span class="element-symbol">Tl</span>
+                            <span class="element-name">Thallium</span>
+                            <span class="mass-number">204.38</span>
+                        </div>
+                    </td>
+                    <td class="post-transition">
+                        <div class="element">
+                            <span class="atomic-number">82</span>
+                            <span class="element-symbol">Pb</span>
+                            <span class="element-name">Lead</span>
+                            <span class="mass-number">207.20</span>
+                        </div>
+                    </td>
+                    <td class="post-transition">
+                        <div class="element">
+                            <span class="atomic-number">83</span>
+                            <span class="element-symbol">Bi</span>
+                            <span class="element-name">Bismuth</span>
+                            <span class="mass-number">208.98</span>
+                        </div>
+                    </td>
+                    <td class="nonmetal">
+                        <div class="element">
+                            <span class="atomic-number">84</span>
+                            <span class="element-symbol">Po</span>
+                            <span class="element-name">Polonium</span>
+                            <span class="mass-number">209</span>
+                        </div>
+                    </td>
+                    <td class="halogen">
+                        <div class="element">
+                            <span class="atomic-number">85</span>
+                            <span class="element-symbol">At</span>
+                            <span class="element-name">Astatine</span>
+                            <span class="mass-number">210</span>
+                        </div>
+                    </td>
+                    <td class="noble-gas">
+                        <div class="element">
+                            <span class="atomic-number">86</span>
+                            <span class="element-symbol">Rn</span>
+                            <span class="element-name">Radon</span>
+                            <span class="mass-number">222</span>
+                        </div>
+                    </td>
+                </tr>
+
+                <!-- Period 7 -->
+                <tr>
+                    <td class="alkali-metal">
+                        <div class="element">
+                            <span class="atomic-number">87</span>
+                            <span class="element-symbol">Fr</span>
+                            <span class="element-name">Francium</span>
+                            <span class="mass-number">223</span>
+                        </div>
+                    </td>
+                    <td class="alkaline-earth">
+                        <div class="element">
+                            <span class="atomic-number">88</span>
+                            <span class="element-symbol">Ra</span>
+                            <span class="element-name">Radium</span>
+                            <span class="mass-number">226</span>
+                        </div>
+                    </td>
+                    <td class="actinide">
+                        <div class="element">
+                            <span class="atomic-number">*</span>
+                            <span class="element-symbol" style="font-size: 0.9em;">Ac-Lr</span>
+                            <span class="element-name" style="font-size: 0.6em;">Actinides</span>
+                            <span class="mass-number"></span>
+                        </div>
+                    </td>
+                    <td class="transition-metal">
+                        <div class="element">
+                            <span class="atomic-number">104</span>
+                            <span class="element-symbol">Rf</span>
+                            <span class="element-name">Rutherfordium</span>
+                            <span class="mass-number">267</span>
+                        </div>
+                    </td>
+                    <td class="transition-metal">
+                        <div class="element">
+                            <span class="atomic-number">105</span>
+                            <span class="element-symbol">Db</span>
+                            <span class="element-name">Dubnium</span>
+                            <span class="mass-number">268</span>
+                        </div>
+                    </td>
+                    <td class="transition-metal">
+                        <div class="element">
+                            <span class="atomic-number">106</span>
+                            <span class="element-symbol">Sg</span>
+                            <span class="element-name">Seaborgium</span>
+                            <span class="mass-number">271</span>
+                        </div>
+                    </td>
+                    <td class="transition-metal">
+                        <div class="element">
+                            <span class="atomic-number">107</span>
+                            <span class="element-symbol">Bh</span>
+                            <span class="element-name">Bohrium</span>
+                            <span class="mass-number">272</span>
+                        </div>
+                    </td>
+                    <td class="transition-metal">
+                        <div class="element">
+                            <span class="atomic-number">108</span>
+                            <span class="element-symbol">Hs</span>
+                            <span class="element-name">Hassium</span>
+                            <span class="mass-number">270</span>
+                        </div>
+                    </td>
+                    <td class="transition-metal">
+                        <div class="element">
+                            <span class="atomic-number">109</span>
+                            <span class="element-symbol">Mt</span>
+                            <span class="element-name">Meitnerium</span>
+                            <span class="mass-number">278</span>
+                        </div>
+                    </td>
+                    <td class="transition-metal">
+                        <div class="element">
+                            <span class="atomic-number">110</span>
+                            <span class="element-symbol">Ds</span>
+                            <span class="element-name">Darmstadtium</span>
+                            <span class="mass-number">281</span>
+                        </div>
+                    </td>
+                    <td class="transition-metal">
+                        <div class="element">
+                            <span class="atomic-number">111</span>
+                            <span class="element-symbol">Rg</span>
+                            <span class="element-name">Roentgenium</span>
+                            <span class="mass-number">280</span>
+                        </div>
+                    </td>
+                    <td class="post-transition">
+                        <div class="element">
+                            <span class="atomic-number">112</span>
+                            <span class="element-symbol">Cn</span>
+                            <span class="element-name">Copernicium</span>
+                            <span class="mass-number">285</span>
+                        </div>
+                    </td>
+                    <td class="post-transition">
+                        <div class="element">
+                            <span class="atomic-number">113</span>
+                            <span class="element-symbol">Nh</span>
+                            <span class="element-name">Nihonium</span>
+                            <span class="mass-number">286</span>
+                        </div>
+                    </td>
+                    <td class="post-transition">
+                        <div class="element">
+                            <span class="atomic-number">114</span>
+                            <span class="element-symbol">Fl</span>
+                            <span class="element-name">Flerovium</span>
+                            <span class="mass-number">289</span>
+                        </div>
+                    </td>
+                    <td class="post-transition">
+                        <div class="element">
+                            <span class="atomic-number">115</span>
+                            <span class="element-symbol">Mc</span>
+                            <span class="element-name">Moscovium</span>
+                            <span class="mass-number">288</span>
+                        </div>
+                    </td>
+                    <td class="post-transition">
+                        <div class="element">
+                            <span class="atomic-number">116</span>
+                            <span class="element-symbol">Lv</span>
+                            <span class="element-name">Livermorium</span>
+                            <span class="mass-number">293</span>
+                        </div>
+                    </td>
+                    <td class="halogen">
+                        <div class="element">
+                            <span class="atomic-number">117</span>
+                            <span class="element-symbol">Ts</span>
+                            <span class="element-name">Tennessine</span>
+                            <span class="mass-number">294</span>
+                        </div>
+                    </td>
+                    <td class="noble-gas">
+                        <div class="element">
+                            <span class="atomic-number">118</span>
+                            <span class="element-symbol">Og</span>
+                            <span class="element-name">Oganesson</span>
+                            <span class="mass-number">294</span>
+                        </div>
+                    </td>
+                </tr>
+
+                <tr><td colspan="18" style="height: 20px; border: none;"></td></tr>
+
+                <!-- Lanthanides -->
+                <tr>
+                    <td class="empty"></td>
+                    <td class="empty"></td>
+                    <td class="empty"></td>
+                    <td class="lanthanide">
+                        <div class="element">
+                            <span class="atomic-number">57</span>
+                            <span class="element-symbol">La</span>
+                            <span class="element-name">Lanthanum</span>
+                            <span class="mass-number">138.91</span>
+                        </div>
+                    </td>
+                    <td class="lanthanide">
+                        <div class="element">
+                            <span class="atomic-number">58</span>
+                            <span class="element-symbol">Ce</span>
+                            <span class="element-name">Cerium</span>
+                            <span class="mass-number">140.12</span>
+                        </div>
+                    </td>
+                    <td class="lanthanide">
+                        <div class="element">
+                            <span class="atomic-number">59</span>
+                            <span class="element-symbol">Pr</span>
+                            <span class="element-name">Praseodymium</span>
+                            <span class="mass-number">140.91</span>
+                        </div>
+                    </td>
+                    <td class="lanthanide">
+                        <div class="element">
+                            <span class="atomic-number">60</span>
+                            <span class="element-symbol">Nd</span>
+                            <span class="element-name">Neodymium</span>
+                            <span class="mass-number">144.24</span>
+                        </div>
+                    </td>
+                    <td class="lanthanide">
+                        <div class="element">
+                            <span class="atomic-number">61</span>
+                            <span class="element-symbol">Pm</span>
+                            <span class="element-name">Promethium</span>
+                            <span class="mass-number">145</span>
+                        </div>
+                    </td>
+                    <td class="lanthanide">
+                        <div class="element">
+                            <span class="atomic-number">62</span>
+                            <span class="element-symbol">Sm</span>
+                            <span class="element-name">Samarium</span>
+                            <span class="mass-number">150.36</span>
+                        </div>
+                    </td>
+                    <td class="lanthanide">
+                        <div class="element">
+                            <span class="atomic-number">63</span>
+                            <span class="element-symbol">Eu</span>
+                            <span class="element-name">Europium</span>
+                            <span class="mass-number">151.96</span>
+                        </div>
+                    </td>
+                    <td class="lanthanide">
+                        <div class="element">
+                            <span class="atomic-number">64</span>
+                            <span class="element-symbol">Gd</span>
+                            <span class="element-name">Gadolinium</span>
+                            <span class="mass-number">157.25</span>
+                        </div>
+                    </td>
+                    <td class="lanthanide">
+                        <div class="element">
+                            <span class="atomic-number">65</span>
+                            <span class="element-symbol">Tb</span>
+                            <span class="element-name">Terbium</span>
+                            <span class="mass-number">158.93</span>
+                        </div>
+                    </td>
+                    <td class="lanthanide">
+                        <div class="element">
+                            <span class="atomic-number">66</span>
+                            <span class="element-symbol">Dy</span>
+                            <span class="element-name">Dysprosium</span>
+                            <span class="mass-number">162.50</span>
+                        </div>
+                    </td>
+                    <td class="lanthanide">
+                        <div class="element">
+                            <span class="atomic-number">67</span>
+                            <span class="element-symbol">Ho</span>
+                            <span class="element-name">Holmium</span>
+                            <span class="mass-number">164.93</span>
+                        </div>
+                    </td>
+                    <td class="lanthanide">
+                        <div class="element">
+                            <span class="atomic-number">68</span>
+                            <span class="element-symbol">Er</span>
+                            <span class="element-name">Erbium</span>
+                            <span class="mass-number">167.26</span>
+                        </div>
+                    </td>
+                    <td class="lanthanide">
+                        <div class="element">
+                            <span class="atomic-number">69</span>
+                            <span class="element-symbol">Tm</span>
+                            <span class="element-name">Thulium</span>
+                            <span class="mass-number">168.93</span>
+                        </div>
+                    </td>
+                    <td class="lanthanide">
+                        <div class="element">
+                            <span class="atomic-number">70</span>
+                            <span class="element-symbol">Yb</span>
+                            <span class="element-name">Ytterbium</span>
+                            <span class="mass-number">173.04</span>
+                        </div>
+                    </td>
+                    <td class="lanthanide">
+                        <div class="element">
+                            <span class="atomic-number">71</span>
+                            <span class="element-symbol">Lu</span>
+                            <span class="element-name">Lutetium</span>
+                            <span class="mass-number">174.97</span>
+                        </div>
+                    </td>
+                </tr>
+
+                <!-- Actinides -->
+                <tr>
+                    <td class="empty"></td>
+                    <td class="empty"></td>
+                    <td class="empty"></td>
+                    <td class="actinide">
+                        <div class="element">
+                            <span class="atomic-number">89</span>
+                            <span class="element-symbol">Ac</span>
+                            <span class="element-name">Actinium</span>
+                            <span class="mass-number">227</span>
+                        </div>
+                    </td>
+                    <td class="actinide">
+                        <div class="element">
+                            <span class="atomic-number">90</span>
+                            <span class="element-symbol">Th</span>
+                            <span class="element-name">Thorium</span>
+                            <span class="mass-number">232.04</span>
+                        </div>
+                    </td>
+                    <td class="actinide">
+                        <div class="element">
+                            <span class="atomic-number">91</span>
+                            <span class="element-symbol">Pa</span>
+                            <span class="element-name">Protactinium</span>
+                            <span class="mass-number">231.04</span>
+                        </div>
+                    </td>
+                    <td class="actinide">
+                        <div class="element">
+                            <span class="atomic-number">92</span>
+                            <span class="element-symbol">U</span>
+                            <span class="element-name">Uranium</span>
+                            <span class="mass-number">238.03</span>
+                        </div>
+                    </td>
+                    <td class="actinide">
+                        <div class="element">
+                            <span class="atomic-number">93</span>
+                            <span class="element-symbol">Np</span>
+                            <span class="element-name">Neptunium</span>
+                            <span class="mass-number">237</span>
+                        </div>
+                    </td>
+                    <td class="actinide">
+                        <div class="element">
+                            <span class="atomic-number">94</span>
+                            <span class="element-symbol">Pu</span>
+                            <span class="element-name">Plutonium</span>
+                            <span class="mass-number">244</span>
+                        </div>
+                    </td>
+                    <td class="actinide">
+                        <div class="element">
+                            <span class="atomic-number">95</span>
+                            <span class="element-symbol">Am</span>
+                            <span class="element-name">Americium</span>
+                            <span class="mass-number">243</span>
+                        </div>
+                    </td>
+                    <td class="actinide">
+                        <div class="element">
+                            <span class="atomic-number">96</span>
+                            <span class="element-symbol">Cm</span>
+                            <span class="element-name">Curium</span>
+                            <span class="mass-number">247</span>
+                        </div>
+                    </td>
+                    <td class="actinide">
+                        <div class="element">
+                            <span class="atomic-number">97</span>
+                            <span class="element-symbol">Bk</span>
+                            <span class="element-name">Berkelium</span>
+                            <span class="mass-number">247</span>
+                        </div>
+                    </td>
+                    <td class="actinide">
+                        <div class="element">
+                            <span class="atomic-number">98</span>
+                            <span class="element-symbol">Cf</span>
+                            <span class="element-name">Californium</span>
+                            <span class="mass-number">251</span>
+                        </div>
+                    </td>
+                    <td class="actinide">
+                        <div class="element">
+                            <span class="atomic-number">99</span>
+                            <span class="element-symbol">Es</span>
+                            <span class="element-name">Einsteinium</span>
+                            <span class="mass-number">252</span>
+                        </div>
+                    </td>
+                    <td class="actinide">
+                        <div class="element">
+                            <span class="atomic-number">100</span>
+                            <span class="element-symbol">Fm</span>
+                            <span class="element-name">Fermium</span>
+                            <span class="mass-number">257</span>
+                        </div>
+                    </td>
+                    <td class="actinide">
+                        <div class="element">
+                            <span class="atomic-number">101</span>
+                            <span class="element-symbol">Md</span>
+                            <span class="element-name">Mendelevium</span>
+                            <span class="mass-number">258</span>
+                        </div>
+                    </td>
+                    <td class="actinide">
+                        <div class="element">
+                            <span class="atomic-number">102</span>
+                            <span class="element-symbol">No</span>
+                            <span class="element-name">Nobelium</span>
+                            <span class="mass-number">259</span>
+                        </div>
+                    </td>
+                    <td class="actinide">
+                        <div class="element">
+                            <span class="atomic-number">103</span>
+                            <span class="element-symbol">Lr</span>
+                            <span class="element-name">Lawrencium</span>
+                            <span class="mass-number">262</span>
+                        </div>
+                    </td>
+                </tr>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        // Add hover tooltip functionality
+        document.querySelectorAll('td:not(.empty)').forEach(cell => {
+            cell.addEventListener('mouseenter', function() {
+                const atomicNum = this.querySelector('.atomic-number').textContent;
+                const symbol = this.querySelector('.element-symbol').textContent;
+                const name = this.querySelector('.element-name').textContent;
+                const mass = this.querySelector('.mass-number').textContent;
+                
+                this.title = `${symbol} - ${name}\nAtomic #: ${atomicNum}\nAtomic Mass: ${mass}`;
+            });
+        });
+    </script>
+</body>
+</html>
